@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "schemadiff"
+version = "0.1.0"
+description = "Backward-compatibility checker for JSON Schemas: will instances valid under the old schema still pass the new one?"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "uppercrusteve", email = "uppercrusteve@users.noreply.github.com" }]
+keywords = ["json-schema", "backward-compatibility", "schema-evolution", "api", "cli"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+]
+dependencies = []
+
+[project.scripts]
+schemadiff = "schemadiff.cli:main"
+
+[tool.setuptools]
+packages = ["schemadiff"]

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/user-v1.json",
+  "title": "User",
+  "description": "v1 user payload",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "email": { "type": "string", "format": "email" },
+    "age": { "type": ["integer", "null"], "minimum": 0 },
+    "role": { "type": "string", "enum": ["member", "admin"] },
+    "legacyCode": { "type": "string" },
+    "tags": { "type": "array", "items": { "type": "string" }, "maxItems": 10 }
+  },
+  "required": ["id", "email"],
+  "additionalProperties": false
+}
