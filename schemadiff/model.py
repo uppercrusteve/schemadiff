@@ -1,4 +1,5 @@
 """Result model for schemadiff: findings, summary, policy and exit codes."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

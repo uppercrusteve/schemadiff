@@ -6,7 +6,11 @@
   "type": "object",
   "properties": {
     "id": { "type": "string", "minLength": 1 },
-    "email": { "type": "string", "format": "email", "pattern": "^[^@\\s]+@[^@\\s]+$" },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "pattern": "^[^@\\s]+@[^@\\s]+$"
+    },
     "age": { "type": "integer", "minimum": 18 },
     "role": { "type": "string", "enum": ["member", "admin", "owner"] },
     "displayName": { "type": "string", "minLength": 1 },

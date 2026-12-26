@@ -4,6 +4,7 @@ Zero dependencies.  The helpers here deliberately avoid Python's ``==`` for
 schema values because ``True == 1`` and ``False == 0`` in Python, while JSON
 Schema (and JSON itself) treats booleans and numbers as different values.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -50,7 +51,9 @@ def json_dumps(value: Any) -> str:
     """Compact, deterministic rendering used in human reports and reasons."""
     import json
 
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(", ", ": "))
+    return json.dumps(
+        value, ensure_ascii=False, sort_keys=True, separators=(", ", ": ")
+    )
 
 
 def format_value(value: Any, limit: int = 96) -> str:

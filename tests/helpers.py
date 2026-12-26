@@ -1,4 +1,5 @@
 """Shared test helpers."""
+
 from __future__ import annotations
 
 from schemadiff import compare
@@ -37,7 +38,9 @@ def severities(report):
 
 
 def assert_severities(testcase, report, expected):
-    testcase.assertEqual(set(severities(report)), set(expected), msg=f"rules={rules(report)}")
+    testcase.assertEqual(
+        set(severities(report)), set(expected), msg=f"rules={rules(report)}"
+    )
 
 
 def cmp(old, new, **kwargs):

@@ -1,4 +1,5 @@
 """Rule-level tests: type, required, properties, enum, numeric, string, array, object."""
+
 from __future__ import annotations
 
 import unittest
@@ -24,8 +25,16 @@ class TestIdenticalAndType(unittest.TestCase):
         self.assertEqual(report.summary["total"], 0)
 
     def test_key_order_does_not_matter_for_identity(self):
-        old = {"type": "object", "required": ["a"], "properties": {"a": {"type": "string"}}}
-        new = {"properties": {"a": {"type": "string"}}, "required": ["a"], "type": "object"}
+        old = {
+            "type": "object",
+            "required": ["a"],
+            "properties": {"a": {"type": "string"}},
+        }
+        new = {
+            "properties": {"a": {"type": "string"}},
+            "required": ["a"],
+            "type": "object",
+        }
         self.assertEqual(compare(old, new).findings, [])
 
     def test_type_widening_integer_to_number_is_compatible(self):
@@ -126,7 +135,11 @@ class TestIdenticalAndType(unittest.TestCase):
 
 class TestRequired(unittest.TestCase):
     def test_required_added_is_breaking(self):
-        old = {"type": "object", "properties": {"a": {"type": "string"}}, "required": ["a"]}
+        old = {
+            "type": "object",
+            "properties": {"a": {"type": "string"}},
+            "required": ["a"],
+        }
         new = {
             "type": "object",
             "properties": {"a": {"type": "string"}, "b": {"type": "string"}},
@@ -145,7 +158,10 @@ class TestRequired(unittest.TestCase):
         old = {"type": "object", "properties": {"a": {"type": "string"}}}
         new = {
             "type": "object",
-            "properties": {"a": {"type": "string"}, "b": {"type": "string", "default": "x"}},
+            "properties": {
+                "a": {"type": "string"},
+                "b": {"type": "string", "default": "x"},
+            },
             "required": ["b"],
         }
         report = compare(old, new)
@@ -236,7 +252,10 @@ class TestPropertiesAndAdditionalProperties(unittest.TestCase):
         self.assertIs(report.backward_compatible, True)
 
     def test_property_removed_with_default_additional_properties_is_info(self):
-        old = {"type": "object", "properties": {"a": {"type": "string"}, "b": {"type": "string"}}}
+        old = {
+            "type": "object",
+            "properties": {"a": {"type": "string"}, "b": {"type": "string"}},
+        }
         new = {"type": "object", "properties": {"a": {"type": "string"}}}
         report = compare(old, new)
         finding = exactly_one(report, "properties.removed")
@@ -251,7 +270,10 @@ class TestPropertiesAndAdditionalProperties(unittest.TestCase):
         }
         new = {
             "type": "object",
-            "properties": {"a": {"type": "string"}, "b": {"type": "integer", "minimum": 3}},
+            "properties": {
+                "a": {"type": "string"},
+                "b": {"type": "integer", "minimum": 3},
+            },
             "additionalProperties": False,
         }
         report = compare(old, new)
@@ -318,7 +340,9 @@ class TestPropertiesAndAdditionalProperties(unittest.TestCase):
     def test_common_property_changes_recurse(self):
         old = {
             "type": "object",
-            "properties": {"address": {"type": "object", "properties": {"zip": {"type": "string"}}}},
+            "properties": {
+                "address": {"type": "object", "properties": {"zip": {"type": "string"}}}
+            },
         }
         new = {
             "type": "object",
@@ -335,7 +359,9 @@ class TestPropertiesAndAdditionalProperties(unittest.TestCase):
             rules(report), ["required.added", "type.narrowed", "type.widened"]
         )
         self.assertEqual(report.findings[0].path, "/properties/address/required")
-        self.assertEqual(report.findings[1].path, "/properties/address/properties/zip/type")
+        self.assertEqual(
+            report.findings[1].path, "/properties/address/properties/zip/type"
+        )
         self.assertEqual(report.verdict, "breaking")
 
     def test_property_removed_when_old_property_was_false_is_info(self):
@@ -366,7 +392,9 @@ class TestPropertiesAndAdditionalProperties(unittest.TestCase):
         self.assertEqual(finding.new_path, "/additionalProperties/type")
         self.assertIsNone(finding.old_path)
 
-    def test_property_removed_new_additional_properties_schema_narrower_than_old_property(self):
+    def test_property_removed_new_additional_properties_schema_narrower_than_old_property(
+        self,
+    ):
         old = {
             "type": "object",
             "properties": {"a": {"type": "string"}, "b": {"type": "number"}},
@@ -387,7 +415,9 @@ class TestPropertiesAndAdditionalProperties(unittest.TestCase):
         self.assertEqual(mapping[0].severity, "breaking")
 
     def test_additional_properties_true_to_false_is_breaking(self):
-        report = compare({"type": "object"}, {"type": "object", "additionalProperties": False})
+        report = compare(
+            {"type": "object"}, {"type": "object", "additionalProperties": False}
+        )
         finding = exactly_one(report, "additionalProperties.tightened")
         self.assertEqual(finding.severity, "breaking")
         self.assertEqual(finding.path, "/additionalProperties")
@@ -416,7 +446,9 @@ class TestPropertiesAndAdditionalProperties(unittest.TestCase):
         self.assertEqual(finding.new_value, True)
 
     def test_additional_properties_false_to_undeclared_is_compatible(self):
-        report = compare({"type": "object", "additionalProperties": False}, {"type": "object"})
+        report = compare(
+            {"type": "object", "additionalProperties": False}, {"type": "object"}
+        )
         finding = exactly_one(report, "additionalProperties.relaxed")
         self.assertEqual(finding.severity, "compatible")
         self.assertIsNone(finding.new_path)
@@ -581,7 +613,9 @@ class TestEnumAndConst(unittest.TestCase):
         self.assertEqual(finding.severity, "compatible")
         self.assertEqual(report.exit_code, 0)
 
-    def test_enum_values_filtered_by_old_type_still_breaking_when_valid_value_removed(self):
+    def test_enum_values_filtered_by_old_type_still_breaking_when_valid_value_removed(
+        self,
+    ):
         report = compare({"enum": ["a", 1], "type": "string"}, {"enum": [1]})
         finding = exactly_one(report, "enum.narrowed")
         self.assertEqual(finding.severity, "breaking")
@@ -596,7 +630,9 @@ class TestEnumAndConst(unittest.TestCase):
         self.assertEqual(report.verdict, "breaking")
 
     def test_enum_kept_but_partially_rejected_by_other_new_constraint(self):
-        report = compare({"enum": ["a", "bb", "ccc"]}, {"enum": ["a", "bb", "ccc"], "maxLength": 2})
+        report = compare(
+            {"enum": ["a", "bb", "ccc"]}, {"enum": ["a", "bb", "ccc"], "maxLength": 2}
+        )
         finding = exactly_one(report, "enum.value.rejected")
         self.assertEqual(finding.severity, "breaking")
         self.assertIn('"ccc"', finding.reason)
@@ -636,7 +672,9 @@ class TestEnumAndConst(unittest.TestCase):
         self.assertEqual(finding.new_path, "/enum")
 
     def test_boolean_type_to_full_enum_is_equivalent(self):
-        report = compare({"type": "boolean"}, {"type": "boolean", "enum": [True, False]})
+        report = compare(
+            {"type": "boolean"}, {"type": "boolean", "enum": [True, False]}
+        )
         finding = exactly_one(report, "enum.equivalent")
         self.assertEqual(finding.severity, "compatible")
         self.assertEqual(report.exit_code, 0)
@@ -654,16 +692,29 @@ class TestEnumAndConst(unittest.TestCase):
         self.assertEqual(report.verdict, "unverified")
         self.assertIsNone(report.backward_compatible)
         self.assertEqual(report.exit_code, 0)
-        self.assertEqual(compare({"enum": ["a"]}, {"enum": ["a"], "x-vendor-rule": 7}, fail_on="breaking+unverified").exit_code, 1)
+        self.assertEqual(
+            compare(
+                {"enum": ["a"]},
+                {"enum": ["a"], "x-vendor-rule": 7},
+                fail_on="breaking+unverified",
+            ).exit_code,
+            1,
+        )
 
     def test_enum_with_new_combinator_is_decided_exactly(self):
         # 1 matches only the first branch; 2 matches just the second -> all pass.
-        report = compare({"enum": [1, 2]}, {"enum": [1, 2], "anyOf": [{"maximum": 1}, {"minimum": 2}]})
+        report = compare(
+            {"enum": [1, 2]},
+            {"enum": [1, 2], "anyOf": [{"maximum": 1}, {"minimum": 2}]},
+        )
         finding = exactly_one(report, "enum.values_preserved")
         self.assertEqual(finding.severity, "compatible")
 
     def test_enum_with_new_one_of_rejecting_value_is_breaking(self):
-        report = compare({"enum": [1, 2]}, {"enum": [1, 2], "oneOf": [{"maximum": 1}, {"minimum": 1}]})
+        report = compare(
+            {"enum": [1, 2]},
+            {"enum": [1, 2], "oneOf": [{"maximum": 1}, {"minimum": 1}]},
+        )
         finding = exactly_one(report, "enum.value.rejected")
         self.assertEqual(finding.severity, "breaking")
         self.assertIn("1", finding.reason)
@@ -685,7 +736,9 @@ class TestEnumAndConst(unittest.TestCase):
 
 class TestNumericRules(unittest.TestCase):
     def test_minimum_raised_is_breaking(self):
-        report = compare({"type": "integer", "minimum": 0}, {"type": "integer", "minimum": 18})
+        report = compare(
+            {"type": "integer", "minimum": 0}, {"type": "integer", "minimum": 18}
+        )
         finding = exactly_one(report, "numeric.lower_bound.tightened")
         self.assertEqual(finding.severity, "breaking")
         self.assertEqual(finding.path, "/minimum")
@@ -694,7 +747,9 @@ class TestNumericRules(unittest.TestCase):
         self.assertIn("18", finding.reason)
 
     def test_minimum_lowered_is_compatible(self):
-        report = compare({"type": "integer", "minimum": 18}, {"type": "integer", "minimum": 0})
+        report = compare(
+            {"type": "integer", "minimum": 18}, {"type": "integer", "minimum": 0}
+        )
         finding = exactly_one(report, "numeric.lower_bound.relaxed")
         self.assertEqual(finding.severity, "compatible")
         self.assertEqual(report.exit_code, 0)
@@ -717,14 +772,18 @@ class TestNumericRules(unittest.TestCase):
         self.assertIsNone(finding.new_path)
 
     def test_maximum_lowered_is_breaking(self):
-        report = compare({"type": "integer", "maximum": 100}, {"type": "integer", "maximum": 10})
+        report = compare(
+            {"type": "integer", "maximum": 100}, {"type": "integer", "maximum": 10}
+        )
         finding = exactly_one(report, "numeric.upper_bound.tightened")
         self.assertEqual(finding.severity, "breaking")
         self.assertEqual(finding.path, "/maximum")
         self.assertEqual(finding.new_value, 10)
 
     def test_maximum_raised_is_compatible(self):
-        report = compare({"type": "integer", "maximum": 10}, {"type": "integer", "maximum": 100})
+        report = compare(
+            {"type": "integer", "maximum": 10}, {"type": "integer", "maximum": 100}
+        )
         finding = exactly_one(report, "numeric.upper_bound.relaxed")
         self.assertEqual(finding.severity, "compatible")
 
@@ -934,7 +993,9 @@ class TestNumericRules(unittest.TestCase):
 
 class TestStringRules(unittest.TestCase):
     def test_min_length_raised_is_breaking(self):
-        report = compare({"type": "string", "minLength": 1}, {"type": "string", "minLength": 3})
+        report = compare(
+            {"type": "string", "minLength": 1}, {"type": "string", "minLength": 3}
+        )
         finding = exactly_one(report, "string.minLength.tightened")
         self.assertEqual(finding.severity, "breaking")
         self.assertEqual(finding.path, "/minLength")
@@ -949,7 +1010,9 @@ class TestStringRules(unittest.TestCase):
         self.assertEqual(finding.new_value, 2)
 
     def test_min_length_lowered_is_compatible(self):
-        report = compare({"type": "string", "minLength": 3}, {"type": "string", "minLength": 1})
+        report = compare(
+            {"type": "string", "minLength": 3}, {"type": "string", "minLength": 1}
+        )
         finding = exactly_one(report, "string.minLength.relaxed")
         self.assertEqual(finding.severity, "compatible")
 
@@ -959,7 +1022,9 @@ class TestStringRules(unittest.TestCase):
         self.assertEqual(report.verdict, "identical")
 
     def test_max_length_lowered_is_breaking(self):
-        report = compare({"type": "string", "maxLength": 10}, {"type": "string", "maxLength": 5})
+        report = compare(
+            {"type": "string", "maxLength": 10}, {"type": "string", "maxLength": 5}
+        )
         finding = exactly_one(report, "string.maxLength.tightened")
         self.assertEqual(finding.severity, "breaking")
         self.assertEqual(finding.new_value, 5)
@@ -979,7 +1044,9 @@ class TestStringRules(unittest.TestCase):
         self.assertIsNone(finding.new_path)
 
     def test_max_length_raised_is_compatible(self):
-        report = compare({"type": "string", "maxLength": 5}, {"type": "string", "maxLength": 50})
+        report = compare(
+            {"type": "string", "maxLength": 5}, {"type": "string", "maxLength": 50}
+        )
         finding = exactly_one(report, "string.maxLength.relaxed")
         self.assertEqual(finding.severity, "compatible")
 
@@ -1003,7 +1070,11 @@ class TestStringRules(unittest.TestCase):
         self.assertEqual(finding.new_path, "/pattern")
         self.assertEqual(report.exit_code, 0)
         self.assertEqual(
-            compare({"type": "string"}, {"type": "string", "pattern": "^[a-z]+$"}, fail_on="breaking+unverified").exit_code,
+            compare(
+                {"type": "string"},
+                {"type": "string", "pattern": "^[a-z]+$"},
+                fail_on="breaking+unverified",
+            ).exit_code,
             1,
         )
 
@@ -1016,13 +1087,17 @@ class TestStringRules(unittest.TestCase):
 
     def test_pattern_identical_produces_no_finding(self):
         schema = {"type": "string", "pattern": "^[a-z]+$"}
-        report = compare(schema, {"type": "string", "pattern": "^[a-z]+$", "minLength": 2})
+        report = compare(
+            schema, {"type": "string", "pattern": "^[a-z]+$", "minLength": 2}
+        )
         self.assertEqual(rules(report), ["string.minLength.tightened"])
 
     def test_universal_pattern_added_is_compatible_not_unverified(self):
         for pattern in (".*", "", "[\\s\\S]*"):
             with self.subTest(pattern=pattern):
-                report = compare({"type": "string"}, {"type": "string", "pattern": pattern})
+                report = compare(
+                    {"type": "string"}, {"type": "string", "pattern": pattern}
+                )
                 finding = exactly_one(report, "string.pattern.universal")
                 self.assertEqual(finding.severity, "compatible")
 
@@ -1070,19 +1145,25 @@ class TestStringRules(unittest.TestCase):
 
 class TestArrayRules(unittest.TestCase):
     def test_min_items_raised_is_breaking(self):
-        report = compare({"type": "array", "minItems": 0}, {"type": "array", "minItems": 1})
+        report = compare(
+            {"type": "array", "minItems": 0}, {"type": "array", "minItems": 1}
+        )
         finding = exactly_one(report, "array.minItems.tightened")
         self.assertEqual(finding.severity, "breaking")
         self.assertEqual(finding.path, "/minItems")
         self.assertEqual(finding.new_value, 1)
 
     def test_min_items_lowered_is_compatible(self):
-        report = compare({"type": "array", "minItems": 2}, {"type": "array", "minItems": 1})
+        report = compare(
+            {"type": "array", "minItems": 2}, {"type": "array", "minItems": 1}
+        )
         finding = exactly_one(report, "array.minItems.relaxed")
         self.assertEqual(finding.severity, "compatible")
 
     def test_max_items_lowered_is_breaking(self):
-        report = compare({"type": "array", "maxItems": 10}, {"type": "array", "maxItems": 4})
+        report = compare(
+            {"type": "array", "maxItems": 10}, {"type": "array", "maxItems": 4}
+        )
         finding = exactly_one(report, "array.maxItems.tightened")
         self.assertEqual(finding.severity, "breaking")
         self.assertEqual(finding.old_value, 10)
@@ -1144,7 +1225,9 @@ class TestArrayRules(unittest.TestCase):
         self.assertIsNone(finding.new_path)
 
     def test_items_added_is_breaking(self):
-        report = compare({"type": "array"}, {"type": "array", "items": {"type": "string"}})
+        report = compare(
+            {"type": "array"}, {"type": "array", "items": {"type": "string"}}
+        )
         finding = exactly_one(report, "type.narrowed")
         self.assertEqual(finding.severity, "breaking")
         self.assertEqual(finding.path, "/items/type")
@@ -1190,7 +1273,10 @@ class TestArrayRules(unittest.TestCase):
 
 class TestObjectCountRules(unittest.TestCase):
     def test_min_properties_raised_is_breaking(self):
-        report = compare({"type": "object", "minProperties": 1}, {"type": "object", "minProperties": 3})
+        report = compare(
+            {"type": "object", "minProperties": 1},
+            {"type": "object", "minProperties": 3},
+        )
         finding = exactly_one(report, "object.minProperties.tightened")
         self.assertEqual(finding.severity, "breaking")
         self.assertEqual(finding.path, "/minProperties")
@@ -1204,7 +1290,9 @@ class TestObjectCountRules(unittest.TestCase):
         self.assertEqual(finding.severity, "compatible")
         self.assertEqual(report.exit_code, 0)
 
-    def test_min_properties_effective_bound_still_breaking_when_exceeding_required(self):
+    def test_min_properties_effective_bound_still_breaking_when_exceeding_required(
+        self,
+    ):
         old = {"type": "object", "required": ["a", "b"], "minProperties": 1}
         new = {"type": "object", "required": ["a", "b"], "minProperties": 3}
         report = compare(old, new)
@@ -1213,12 +1301,18 @@ class TestObjectCountRules(unittest.TestCase):
         self.assertIn("有效下界 2 → 3", finding.reason)
 
     def test_min_properties_lowered_is_compatible(self):
-        report = compare({"type": "object", "minProperties": 3}, {"type": "object", "minProperties": 1})
+        report = compare(
+            {"type": "object", "minProperties": 3},
+            {"type": "object", "minProperties": 1},
+        )
         finding = exactly_one(report, "object.minProperties.relaxed")
         self.assertEqual(finding.severity, "compatible")
 
     def test_max_properties_lowered_is_breaking(self):
-        report = compare({"type": "object", "maxProperties": 10}, {"type": "object", "maxProperties": 3})
+        report = compare(
+            {"type": "object", "maxProperties": 10},
+            {"type": "object", "maxProperties": 3},
+        )
         finding = exactly_one(report, "object.maxProperties.tightened")
         self.assertEqual(finding.severity, "breaking")
         self.assertEqual(finding.new_value, 3)
@@ -1258,11 +1352,17 @@ class TestNestedAndPointers(unittest.TestCase):
             },
         }
         report = compare(old, new)
-        self.assertEqual(rules(report), ["required.added", "numeric.lower_bound.tightened"])
+        self.assertEqual(
+            rules(report), ["required.added", "numeric.lower_bound.tightened"]
+        )
         self.assertEqual(report.findings[0].path, "/properties/user/required")
-        self.assertEqual(report.findings[1].path, "/properties/user/properties/age/minimum")
+        self.assertEqual(
+            report.findings[1].path, "/properties/user/properties/age/minimum"
+        )
         self.assertEqual(report.findings[0].old_path, "/properties/user/required")
-        self.assertEqual(report.findings[1].new_path, "/properties/user/properties/age/minimum")
+        self.assertEqual(
+            report.findings[1].new_path, "/properties/user/properties/age/minimum"
+        )
 
     def test_pointer_tokens_are_escaped(self):
         name = "a/b~c"
@@ -1276,11 +1376,19 @@ class TestNestedAndPointers(unittest.TestCase):
     def test_several_property_findings_are_sorted_by_property_name(self):
         old = {
             "type": "object",
-            "properties": {"z": {"type": "integer"}, "a": {"type": "integer"}, "m": {"type": "integer"}},
+            "properties": {
+                "z": {"type": "integer"},
+                "a": {"type": "integer"},
+                "m": {"type": "integer"},
+            },
         }
         new = {
             "type": "object",
-            "properties": {"z": {"type": "string"}, "a": {"type": "string"}, "m": {"type": "string"}},
+            "properties": {
+                "z": {"type": "string"},
+                "a": {"type": "string"},
+                "m": {"type": "string"},
+            },
         }
         report = compare(old, new)
         paths = [f.path for f in report.findings if f.rule == "type.narrowed"]
@@ -1319,7 +1427,10 @@ class TestMetadataAndStability(unittest.TestCase):
         self.assertIn("不会填充缺失字段", default_finding.reason)
 
     def test_default_only_change_does_not_satisfy_required(self):
-        old = {"type": "object", "properties": {"a": {"type": "string", "default": "x"}}}
+        old = {
+            "type": "object",
+            "properties": {"a": {"type": "string", "default": "x"}},
+        }
         new = {
             "type": "object",
             "properties": {"a": {"type": "string", "default": "x"}},
@@ -1330,8 +1441,16 @@ class TestMetadataAndStability(unittest.TestCase):
         self.assertEqual(report.exit_code, 1)
 
     def test_id_and_schema_changes_are_info(self):
-        old = {"$schema": "http://json-schema.org/draft-07/schema#", "$id": "https://e.invalid/a", "type": "string"}
-        new = {"$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "https://e.invalid/b", "type": "string"}
+        old = {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "$id": "https://e.invalid/a",
+            "type": "string",
+        }
+        new = {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": "https://e.invalid/b",
+            "type": "string",
+        }
         report = compare(old, new)
         self.assertEqual([f.path for f in report.findings], ["/$id", "/$schema"])
         self.assertTrue(all(f.severity == "info" for f in report.findings))
@@ -1409,14 +1528,27 @@ class TestMetadataAndStability(unittest.TestCase):
         report = compare(open_example("user-v1.json"), open_example("user-v2.json"))
         summary = report.summary
         self.assertEqual(summary["total"], len(report.findings))
-        self.assertEqual(summary["total"], sum(summary[k] for k in ("breaking", "compatible", "info", "unverified")))
+        self.assertEqual(
+            summary["total"],
+            sum(summary[k] for k in ("breaking", "compatible", "info", "unverified")),
+        )
         for finding in report.findings:
-            self.assertIn(finding.severity, ("breaking", "compatible", "info", "unverified"))
+            self.assertIn(
+                finding.severity, ("breaking", "compatible", "info", "unverified")
+            )
             self.assertTrue(finding.path == "" or finding.path.startswith("/"))
             self.assertTrue(finding.reason)
             self.assertTrue(finding.rule)
-            self.assertTrue(finding.old_path is None or finding.old_path == "" or finding.old_path.startswith("/"))
-            self.assertTrue(finding.new_path is None or finding.new_path == "" or finding.new_path.startswith("/"))
+            self.assertTrue(
+                finding.old_path is None
+                or finding.old_path == ""
+                or finding.old_path.startswith("/")
+            )
+            self.assertTrue(
+                finding.new_path is None
+                or finding.new_path == ""
+                or finding.new_path.startswith("/")
+            )
 
 
 def open_example(name: str):

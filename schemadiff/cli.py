@@ -8,6 +8,7 @@ Exit codes
 2  input error (bad arguments, unreadable/invalid JSON, malformed schema,
    unresolvable local ``$ref``)
 """
+
 from __future__ import annotations
 
 import argparse
@@ -85,7 +86,9 @@ def main(argv: list[str] | None = None) -> int:
     policy = args.fail_on
     if args.strict:
         if policy is not None and policy != "breaking+unverified":
-            parser.error("--strict 等价于 --fail-on breaking+unverified，不能与其它 --fail-on 策略同时使用")
+            parser.error(
+                "--strict 等价于 --fail-on breaking+unverified，不能与其它 --fail-on 策略同时使用"
+            )
         policy = "breaking+unverified"
     if policy is None:
         policy = "breaking"

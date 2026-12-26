@@ -7,6 +7,7 @@ Every finding is one of four severities:
 * ``info``        – annotations or declarations that do not affect validity
 * ``unverified``  – not reliably decidable here; never presented as safe
 """
+
 from __future__ import annotations
 
 from fractions import Fraction
@@ -32,7 +33,9 @@ from .validator import validate_instance
 
 _MISSING = object()
 
-ALL_ATOMS = frozenset({"null", "boolean", "object", "array", "string", "integer", "frac"})
+ALL_ATOMS = frozenset(
+    {"null", "boolean", "object", "array", "string", "integer", "frac"}
+)
 NUM_ATOMS = frozenset({"integer", "frac"})
 TYPE_ATOMS = {
     "null": frozenset({"null"}),
@@ -300,13 +303,21 @@ class Comparator:
         return False
 
     # -- entry: deref then compare -----------------------------------------
-    def compare(self, old_node: Any, new_node: Any, old_path: str | None, new_path: str | None) -> None:
+    def compare(
+        self, old_node: Any, new_node: Any, old_path: str | None, new_path: str | None
+    ) -> None:
         okind, o, oref = deref(old_node, self.old_root)
         nkind, n, nref = deref(new_node, self.new_root)
         if okind not in ("ok", "vacuous") or nkind not in ("ok", "vacuous"):
-            if okind == "external" and nkind == "external" and json_equal(old_node, new_node):
+            if (
+                okind == "external"
+                and nkind == "external"
+                and json_equal(old_node, new_node)
+            ):
                 return
-            self._ref_unverified(okind, oref, old_node, old_path, nkind, nref, new_node, new_path)
+            self._ref_unverified(
+                okind, oref, old_node, old_path, nkind, nref, new_node, new_path
+            )
             return
         if okind == "vacuous":
             o = True
@@ -322,9 +333,15 @@ class Comparator:
         finally:
             self._active.discard(key)
 
-    def _ref_unverified(self, okind, oref, old_node, old_path, nkind, nref, new_node, new_path) -> None:
-        old_has_ref = isinstance(old_node, dict) and isinstance(old_node.get("$ref"), str)
-        new_has_ref = isinstance(new_node, dict) and isinstance(new_node.get("$ref"), str)
+    def _ref_unverified(
+        self, okind, oref, old_node, old_path, nkind, nref, new_node, new_path
+    ) -> None:
+        old_has_ref = isinstance(old_node, dict) and isinstance(
+            old_node.get("$ref"), str
+        )
+        new_has_ref = isinstance(new_node, dict) and isinstance(
+            new_node.get("$ref"), str
+        )
         old_p = join_pointer(old_path, "$ref") if old_has_ref else None
         new_p = join_pointer(new_path, "$ref") if new_has_ref else None
         parts: list[str] = []
@@ -343,7 +360,8 @@ class Comparator:
         self._add(
             "unverified",
             "ref.unresolved",
-            "；".join(parts) + "；该位置的约束无法比较，标为 unverified（不视为兼容）。",
+            "；".join(parts)
+            + "；该位置的约束无法比较，标为 unverified（不视为兼容）。",
             old_path=old_p,
             new_path=new_p,
             old_value=old_node["$ref"] if old_has_ref else None,
@@ -352,7 +370,9 @@ class Comparator:
         )
 
     # -- resolved schemas ---------------------------------------------------
-    def _compare_resolved(self, o: Any, n: Any, old_path: str | None, new_path: str | None) -> None:
+    def _compare_resolved(
+        self, o: Any, n: Any, old_path: str | None, new_path: str | None
+    ) -> None:
         if json_equal(o, n):
             return
 
@@ -370,9 +390,13 @@ class Comparator:
                 "compatible",
                 "schema.unconstrained_new",
                 "新版未施加任何校验约束（true 或仅含注解），接受所有实例；旧版合法实例必然通过。",
-                old_path=old_path if isinstance(o, dict) and self._has_validation_keys(o) else None,
+                old_path=old_path
+                if isinstance(o, dict) and self._has_validation_keys(o)
+                else None,
                 new_path=new_path,
-                old_value=o if isinstance(o, dict) and self._has_validation_keys(o) else None,
+                old_value=o
+                if isinstance(o, dict) and self._has_validation_keys(o)
+                else None,
                 new_value=n if new_path is not None else None,
             )
             if isinstance(o, dict) and n_is_dict:
@@ -431,10 +455,20 @@ class Comparator:
         new_atoms = schema_atoms(n)
         old_values, old_kw, old_raw = self._finite_values(o)
         new_kw, _ = _top_value(n)
-        use_finite = old_values is not None and (old_kw is not None or new_kw is not None)
+        use_finite = old_values is not None and (
+            old_kw is not None or new_kw is not None
+        )
         if use_finite:
             self._compare_finite(
-                o, n, old_path, new_path, old_values, old_kw, old_raw, old_atoms, new_atoms
+                o,
+                n,
+                old_path,
+                new_path,
+                old_values,
+                old_kw,
+                old_raw,
+                old_atoms,
+                new_atoms,
             )
             return
 
@@ -579,20 +613,28 @@ class Comparator:
             pending = list(unverified_new)
             reason_parts = []
             if pending:
-                reason_parts.append(f"旧版合法取值 {_fmt_values(pending)} 在新版下无法判定（新版含未建模关键字/外部 $ref 或校验器不支持的组合）")
+                reason_parts.append(
+                    f"旧版合法取值 {_fmt_values(pending)} 在新版下无法判定（新版含未建模关键字/外部 $ref 或校验器不支持的组合）"
+                )
             if unknown_old:
                 reason_parts.append("旧版存在无法判定合法性的取值")
             self._add(
                 "unverified",
                 "enum.value.unverified",
-                "；".join(reason_parts) + "；有限值域逐值校验未完成，标为 unverified（不视为兼容）。",
+                "；".join(reason_parts)
+                + "；有限值域逐值校验未完成，标为 unverified（不视为兼容）。",
                 old_path=old_ref_path,
                 new_path=new_ref_path,
                 old_value=old_display,
                 new_value=new_display,
             )
 
-        if not rejected_by_set and not rejected_other and not unverified_new and not unknown_old:
+        if (
+            not rejected_by_set
+            and not rejected_other
+            and not unverified_new
+            and not unknown_old
+        ):
             if new_top_present:
                 added = [v for v in new_vals if not json_in(v, valid_old)]
                 if added:
@@ -615,9 +657,7 @@ class Comparator:
                     )
                 else:
                     rule = "enum.values_preserved"
-                    reason = (
-                        f"旧版有限合法取值 {_fmt_values(valid_old)} 在新版下全部通过校验（取值集合未收窄）。"
-                    )
+                    reason = f"旧版有限合法取值 {_fmt_values(valid_old)} 在新版下全部通过校验（取值集合未收窄）。"
                 self._add(
                     "compatible",
                     rule,
@@ -639,7 +679,9 @@ class Comparator:
                 )
         self._finish_finite(o, n, old_path, new_path)
 
-    def _finish_finite(self, o: dict, n: dict, old_path, new_path, emit_type: bool = True) -> None:
+    def _finish_finite(
+        self, o: dict, n: dict, old_path, new_path, emit_type: bool = True
+    ) -> None:
         self._diff_format(o, n, old_path, new_path)
         if emit_type and ("type" in o or "type" in n):
             self._diff_type(o, n, old_path, new_path, schema_atoms(o), schema_atoms(n))
@@ -1323,9 +1365,7 @@ class Comparator:
             return
         if ni is True or (isinstance(ni, dict) and not self._has_validation_keys(ni)):
             if isinstance(ni, dict):
-                self._diff_annotations(
-                    oi if isinstance(oi, dict) else {}, ni, op, np
-                )
+                self._diff_annotations(oi if isinstance(oi, dict) else {}, ni, op, np)
             self._add(
                 "compatible",
                 "array.items.removed",
@@ -1363,8 +1403,16 @@ class Comparator:
         o_minp = o.get("minProperties", 0)
         n_minp = n.get("minProperties", 0)
         if o_minp != n_minp:
-            op = join_pointer(old_path, "minProperties") if "minProperties" in o else None
-            np = join_pointer(new_path, "minProperties") if "minProperties" in n else None
+            op = (
+                join_pointer(old_path, "minProperties")
+                if "minProperties" in o
+                else None
+            )
+            np = (
+                join_pointer(new_path, "minProperties")
+                if "minProperties" in n
+                else None
+            )
             o_eff = max(o_minp, len(o_req))
             n_eff = max(n_minp, len(n_req))
             if n_eff > o_eff:
@@ -1403,8 +1451,16 @@ class Comparator:
         o_maxp = o.get("maxProperties")
         n_maxp = n.get("maxProperties")
         if not json_equal(o_maxp, n_maxp):
-            op = join_pointer(old_path, "maxProperties") if "maxProperties" in o else None
-            np = join_pointer(new_path, "maxProperties") if "maxProperties" in n else None
+            op = (
+                join_pointer(old_path, "maxProperties")
+                if "maxProperties" in o
+                else None
+            )
+            np = (
+                join_pointer(new_path, "maxProperties")
+                if "maxProperties" in n
+                else None
+            )
             if n_maxp is not None and (o_maxp is None or n_maxp < o_maxp):
                 self._add(
                     "breaking",
@@ -1432,13 +1488,26 @@ class Comparator:
         added = sorted(n_req - o_req)
         removed = sorted(o_req - n_req)
         if added:
-            op = join_pointer(old_path, "required") if o_req_raw is not _MISSING else None
-            np = join_pointer(new_path, "required") if n_req_raw is not _MISSING else None
-            reason = (
-                f"新增必填字段：{', '.join(added)}。旧版合法对象可以缺少这些字段，新版 required 会拒绝。"
+            op = (
+                join_pointer(old_path, "required")
+                if o_req_raw is not _MISSING
+                else None
             )
+            np = (
+                join_pointer(new_path, "required")
+                if n_req_raw is not _MISSING
+                else None
+            )
+            reason = f"新增必填字段：{', '.join(added)}。旧版合法对象可以缺少这些字段，新版 required 会拒绝。"
             n_props = n.get("properties", {})
-            with_default = [name for name in added if isinstance(n_props, dict) and name in n_props and isinstance(n_props[name], dict) and "default" in n_props[name]]
+            with_default = [
+                name
+                for name in added
+                if isinstance(n_props, dict)
+                and name in n_props
+                and isinstance(n_props[name], dict)
+                and "default" in n_props[name]
+            ]
             if with_default:
                 reason += (
                     f" 注意：新版虽为 {', '.join(with_default)} 提供 default，但 default 仅为注解，"
@@ -1454,8 +1523,16 @@ class Comparator:
                 new_value=n_req_raw,
             )
         if removed:
-            op = join_pointer(old_path, "required") if o_req_raw is not _MISSING else None
-            np = join_pointer(new_path, "required") if n_req_raw is not _MISSING else None
+            op = (
+                join_pointer(old_path, "required")
+                if o_req_raw is not _MISSING
+                else None
+            )
+            np = (
+                join_pointer(new_path, "required")
+                if n_req_raw is not _MISSING
+                else None
+            )
             self._add(
                 "compatible",
                 "required.removed",
@@ -1472,8 +1549,10 @@ class Comparator:
         n_ap_raw = n.get("additionalProperties", _MISSING)
         o_ap = True if o_ap_raw is _MISSING else o_ap_raw
         n_ap = True if n_ap_raw is _MISSING else n_ap_raw
-        interference = bool(o.get("patternProperties")) or bool(n.get("patternProperties")) or (
-            "unevaluatedProperties" in o or "unevaluatedProperties" in n
+        interference = (
+            bool(o.get("patternProperties"))
+            or bool(n.get("patternProperties"))
+            or ("unevaluatedProperties" in o or "unevaluatedProperties" in n)
         )
 
         for name in sorted(set(o_props) | set(n_props)):
@@ -1527,7 +1606,10 @@ class Comparator:
                     )
                 else:
                     self.compare(
-                        old_schema, n_ap, old_prop_path, join_pointer(new_path, "additionalProperties")
+                        old_schema,
+                        n_ap,
+                        old_prop_path,
+                        join_pointer(new_path, "additionalProperties"),
                     )
             else:
                 new_schema = n_props[name]
@@ -1555,7 +1637,8 @@ class Comparator:
                     )
                 elif o_ap is True:
                     if new_schema is True or (
-                        isinstance(new_schema, dict) and not self._has_validation_keys(new_schema)
+                        isinstance(new_schema, dict)
+                        and not self._has_validation_keys(new_schema)
                     ):
                         self._add(
                             "compatible",
@@ -1571,19 +1654,32 @@ class Comparator:
                         self.compare(True, new_schema, None, new_prop_path)
                 else:
                     self.compare(
-                        o_ap, new_schema, join_pointer(old_path, "additionalProperties"), new_prop_path
+                        o_ap,
+                        new_schema,
+                        join_pointer(old_path, "additionalProperties"),
+                        new_prop_path,
                     )
 
         # additionalProperties transitions
         def unconstrained(value: Any) -> bool:
-            return value is True or (isinstance(value, dict) and not self._has_validation_keys(value))
+            return value is True or (
+                isinstance(value, dict) and not self._has_validation_keys(value)
+            )
 
         o_norm = True if unconstrained(o_ap) else o_ap
         n_norm = True if unconstrained(n_ap) else n_ap
         if json_equal(o_norm, n_norm):
             return
-        op = join_pointer(old_path, "additionalProperties") if o_ap_raw is not _MISSING else None
-        np = join_pointer(new_path, "additionalProperties") if n_ap_raw is not _MISSING else None
+        op = (
+            join_pointer(old_path, "additionalProperties")
+            if o_ap_raw is not _MISSING
+            else None
+        )
+        np = (
+            join_pointer(new_path, "additionalProperties")
+            if n_ap_raw is not _MISSING
+            else None
+        )
         ov = None if o_ap_raw is _MISSING else o_ap_raw
         nv = None if n_ap_raw is _MISSING else n_ap_raw
         if interference:

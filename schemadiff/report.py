@@ -1,4 +1,5 @@
 """Human-readable (Chinese) report rendering."""
+
 from __future__ import annotations
 
 from .jsonutil import format_value
@@ -21,10 +22,16 @@ def render_text(report: Report) -> str:
     """Render the full Chinese text report (deterministic, no ANSI colours)."""
     lines: list[str] = []
     lines.append(f"schemadiff {VERSION} — JSON Schema 向后兼容性体检")
-    lines.append("方向：向后兼容 = 对新版校验器而言，旧版合法实例是否仍然通过（旧版接受集合 ⊆ 新版接受集合）")
+    lines.append(
+        "方向：向后兼容 = 对新版校验器而言，旧版合法实例是否仍然通过（旧版接受集合 ⊆ 新版接受集合）"
+    )
     if report.old_file is not None or report.new_file is not None:
-        lines.append(f"旧版: {report.old_file if report.old_file is not None else '(内存 schema)'}")
-        lines.append(f"新版: {report.new_file if report.new_file is not None else '(内存 schema)'}")
+        lines.append(
+            f"旧版: {report.old_file if report.old_file is not None else '(内存 schema)'}"
+        )
+        lines.append(
+            f"新版: {report.new_file if report.new_file is not None else '(内存 schema)'}"
+        )
     lines.append(f"策略: {_POLICY_TEXT[report.fail_on]}")
     lines.append("")
     lines.append(f"结论: {_VERDICT_TEXT[report.verdict]}")
@@ -35,11 +42,17 @@ def render_text(report: Report) -> str:
     else:
         for index, finding in enumerate(report.findings, 1):
             header_path = finding.path if finding.path else "/"
-            lines.append(f"[{index}] {finding.severity.upper()}  {finding.rule}  {header_path}")
+            lines.append(
+                f"[{index}] {finding.severity.upper()}  {finding.rule}  {header_path}"
+            )
             if finding.old_path is not None and finding.old_path != finding.path:
-                lines.append(f"    旧版指针: {finding.old_path if finding.old_path else '/'}")
+                lines.append(
+                    f"    旧版指针: {finding.old_path if finding.old_path else '/'}"
+                )
             if finding.new_path is not None and finding.new_path != finding.path:
-                lines.append(f"    新版指针: {finding.new_path if finding.new_path else '/'}")
+                lines.append(
+                    f"    新版指针: {finding.new_path if finding.new_path else '/'}"
+                )
             old_missing = finding.old_path is None and finding.old_value is None
             new_missing = finding.new_path is None and finding.new_value is None
             old_repr = "（无）" if old_missing else format_value(finding.old_value)
@@ -54,7 +67,13 @@ def render_text(report: Report) -> str:
         f"breaking={counts['breaking']} compatible={counts['compatible']} "
         f"info={counts['info']} unverified={counts['unverified']} total={counts['total']}"
     )
-    lines.append("严重级别说明: " + "；".join(f"{key}={SEVERITY_MEANING[key]}" for key in ("breaking", "compatible", "info", "unverified")))
+    lines.append(
+        "严重级别说明: "
+        + "；".join(
+            f"{key}={SEVERITY_MEANING[key]}"
+            for key in ("breaking", "compatible", "info", "unverified")
+        )
+    )
     if counts["unverified"] and report.fail_on == "breaking":
         lines.append(
             "注意: 存在未验证项——未验证不等于安全；默认策略下不触发退出码 1，"

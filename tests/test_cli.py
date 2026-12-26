@@ -1,4 +1,5 @@
 """CLI, report format, exit-code and determinism tests (subprocess based)."""
+
 from __future__ import annotations
 
 import contextlib
@@ -108,12 +109,16 @@ class TestCli(unittest.TestCase):
                     "reason",
                 },
             )
-            self.assertIn(finding["severity"], ("breaking", "compatible", "info", "unverified"))
+            self.assertIn(
+                finding["severity"], ("breaking", "compatible", "info", "unverified")
+            )
             self.assertTrue(finding["path"].startswith("/") or finding["path"] == "")
             self.assertTrue(finding["reason"])
             for side in ("old_path", "new_path"):
                 if finding[side] is not None:
-                    self.assertTrue(finding[side].startswith("/") or finding[side] == "")
+                    self.assertTrue(
+                        finding[side].startswith("/") or finding[side] == ""
+                    )
         by_rule = {f["rule"]: f for f in findings}
         self.assertEqual(by_rule["required.added"]["path"], "/required")
         self.assertEqual(by_rule["numeric.lower_bound.tightened"]["old_value"], 0)
@@ -125,7 +130,9 @@ class TestCli(unittest.TestCase):
         # counts agree with findings
         summary = data["summary"]
         for severity in ("breaking", "compatible", "info", "unverified"):
-            self.assertEqual(summary[severity], sum(1 for f in findings if f["severity"] == severity))
+            self.assertEqual(
+                summary[severity], sum(1 for f in findings if f["severity"] == severity)
+            )
 
     # -- exit codes ---------------------------------------------------------
     def test_exit_zero_for_compatible(self):
@@ -161,7 +168,9 @@ class TestCli(unittest.TestCase):
         strict = run_cli(str(old), str(new), "--json", "--strict")
         self.assertEqual(strict.returncode, 1)
         strict_data = json.loads(strict.stdout)
-        self.assertEqual(strict_data["policy"], {"fail_on": "breaking+unverified", "exit_code": 1})
+        self.assertEqual(
+            strict_data["policy"], {"fail_on": "breaking+unverified", "exit_code": 1}
+        )
         explicit = run_cli(str(old), str(new), "--fail-on", "breaking+unverified")
         self.assertEqual(explicit.returncode, 1)
         self.assertIn("退出码: 1", explicit.stdout)
@@ -197,7 +206,9 @@ class TestCli(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("--strict", result.stderr)
         self.assertEqual(result.stdout, "")
-        same = run_cli(str(old), str(new), "--strict", "--fail-on", "breaking+unverified")
+        same = run_cli(
+            str(old), str(new), "--strict", "--fail-on", "breaking+unverified"
+        )
         self.assertEqual(same.returncode, 1)
 
     def test_invalid_policy_argument_is_exit_two(self):
@@ -238,7 +249,9 @@ class TestCli(unittest.TestCase):
             with self.subTest(case=name):
                 old = self.write(name, text)
                 result = run_cli(str(old), str(new))
-                self.assertEqual(result.returncode, 2, msg=f"{name}: {result.stdout} {result.stderr}")
+                self.assertEqual(
+                    result.returncode, 2, msg=f"{name}: {result.stdout} {result.stderr}"
+                )
                 self.assertIn("输入错误", result.stderr)
 
     def test_bad_local_ref_is_exit_two(self):
@@ -251,7 +264,9 @@ class TestCli(unittest.TestCase):
 
     def test_utf8_bom_input_is_accepted(self):
         old = self.tmp / "old.json"
-        old.write_bytes(b"\xef\xbb\xbf" + json.dumps({"type": "string"}).encode("utf-8"))
+        old.write_bytes(
+            b"\xef\xbb\xbf" + json.dumps({"type": "string"}).encode("utf-8")
+        )
         new = self.write("new.json", {"type": "string"})
         result = run_cli(str(old), str(new))
         self.assertEqual(result.returncode, 0, msg=result.stderr)

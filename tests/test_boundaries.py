@@ -1,4 +1,5 @@
 """Boundary tests: boolean schemas, finite value domains, $ref, unsupported keywords."""
+
 from __future__ import annotations
 
 import unittest
@@ -140,7 +141,10 @@ class TestFiniteDomains(unittest.TestCase):
     def test_finite_enum_with_external_ref_in_new_is_unverified(self):
         report = compare(
             {"enum": ["a", "b"]},
-            {"enum": ["a", "b"], "allOf": [{"$ref": "https://example.invalid/base.json"}]},
+            {
+                "enum": ["a", "b"],
+                "allOf": [{"$ref": "https://example.invalid/base.json"}],
+            },
         )
         finding = exactly_one(report, "enum.value.unverified")
         self.assertEqual(finding.severity, "unverified")
@@ -148,7 +152,10 @@ class TestFiniteDomains(unittest.TestCase):
         self.assertEqual(
             compare(
                 {"enum": ["a"]},
-                {"enum": ["a"], "allOf": [{"$ref": "https://example.invalid/base.json"}]},
+                {
+                    "enum": ["a"],
+                    "allOf": [{"$ref": "https://example.invalid/base.json"}],
+                },
                 fail_on="breaking+unverified",
             ).exit_code,
             1,
@@ -156,7 +163,10 @@ class TestFiniteDomains(unittest.TestCase):
 
     def test_finite_enum_tuple_items_new(self):
         old = {"enum": [["a", 1], ["b", "x"]]}
-        new = {"type": "array", "prefixItems": [{"type": "string"}, {"type": "integer"}]}
+        new = {
+            "type": "array",
+            "prefixItems": [{"type": "string"}, {"type": "integer"}],
+        }
         report = compare(old, new)
         finding = exactly_one(report, "enum.value.rejected")
         self.assertEqual(finding.severity, "breaking")
@@ -201,7 +211,9 @@ class TestValidatorBasics(unittest.TestCase):
     def test_enum_uses_json_equality(self):
         self.assertIs(validate_instance({"enum": [1]}, True), False)
         self.assertIs(validate_instance({"enum": [1]}, 1.0), True)
-        self.assertIs(validate_instance({"enum": [{"a": 1, "b": 2}]}, {"b": 2, "a": 1}), True)
+        self.assertIs(
+            validate_instance({"enum": [{"a": 1, "b": 2}]}, {"b": 2, "a": 1}), True
+        )
 
     def test_numeric_multiple_of_decimal(self):
         self.assertIs(validate_instance({"multipleOf": 0.1}, 0.3), True)
@@ -211,10 +223,20 @@ class TestValidatorBasics(unittest.TestCase):
         schema = {"allOf": [{"type": "integer"}, {"minimum": 3}]}
         self.assertIs(validate_instance(schema, 4), True)
         self.assertIs(validate_instance(schema, 2), False)
-        self.assertIs(validate_instance({"anyOf": [{"type": "string"}, {"type": "integer"}]}, 1), True)
-        self.assertIs(validate_instance({"anyOf": [{"type": "string"}, {"type": "integer"}]}, []), False)
-        self.assertIs(validate_instance({"oneOf": [{"maximum": 1}, {"minimum": 1}]}, 1), False)
-        self.assertIs(validate_instance({"oneOf": [{"maximum": 1}, {"minimum": 1}]}, 2), True)
+        self.assertIs(
+            validate_instance({"anyOf": [{"type": "string"}, {"type": "integer"}]}, 1),
+            True,
+        )
+        self.assertIs(
+            validate_instance({"anyOf": [{"type": "string"}, {"type": "integer"}]}, []),
+            False,
+        )
+        self.assertIs(
+            validate_instance({"oneOf": [{"maximum": 1}, {"minimum": 1}]}, 1), False
+        )
+        self.assertIs(
+            validate_instance({"oneOf": [{"maximum": 1}, {"minimum": 1}]}, 2), True
+        )
         self.assertIs(validate_instance({"not": {"type": "string"}}, "x"), False)
         self.assertIs(validate_instance({"not": {"type": "string"}}, 1), True)
 
@@ -226,7 +248,11 @@ class TestValidatorBasics(unittest.TestCase):
         self.assertIs(validate_instance({"enum": ["a"], "x-special": 1}, "b"), False)
 
     def test_ref_with_validation_siblings_is_unknown(self):
-        schema = {"$ref": "#/$defs/S", "minLength": 5, "$defs": {"S": {"type": "string"}}}
+        schema = {
+            "$ref": "#/$defs/S",
+            "minLength": 5,
+            "$defs": {"S": {"type": "string"}},
+        }
         self.assertIsNone(validate_instance(schema, "abcdefg"))
 
     def test_object_dependencies_and_patterns(self):
@@ -248,7 +274,13 @@ class TestLocalRefs(unittest.TestCase):
         old = {
             "type": "object",
             "properties": {"user": {"$ref": "#/$defs/User"}},
-            "$defs": {"User": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}}}},
+            "$defs": {
+                "User": {
+                    "type": "object",
+                    "required": ["id"],
+                    "properties": {"id": {"type": "string"}},
+                }
+            },
         }
         new = {
             "type": "object",
@@ -257,7 +289,10 @@ class TestLocalRefs(unittest.TestCase):
                 "User": {
                     "type": "object",
                     "required": ["id", "name"],
-                    "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
+                    "properties": {
+                        "id": {"type": "string"},
+                        "name": {"type": "string"},
+                    },
                 }
             },
         }
@@ -318,21 +353,42 @@ class TestLocalRefs(unittest.TestCase):
         self.assertEqual(compare(old, new, fail_on="breaking+unverified").exit_code, 1)
 
     def test_ref_with_annotation_siblings_still_resolves(self):
-        old = {"$ref": "#/$defs/A", "description": "x", "$defs": {"A": {"type": "number"}}}
-        new = {"$ref": "#/$defs/A", "description": "x", "$defs": {"A": {"type": "integer"}}}
+        old = {
+            "$ref": "#/$defs/A",
+            "description": "x",
+            "$defs": {"A": {"type": "number"}},
+        }
+        new = {
+            "$ref": "#/$defs/A",
+            "description": "x",
+            "$defs": {"A": {"type": "integer"}},
+        }
         report = compare(old, new)
         self.assertIn("type.narrowed", rules(report))
         self.assertEqual(report.verdict, "breaking")
 
     def test_external_ref_is_unverified_not_error(self):
-        report = compare({"type": "object"}, {"type": "object", "properties": {"a": {"$ref": "https://example.invalid/a.json"}}})
+        report = compare(
+            {"type": "object"},
+            {
+                "type": "object",
+                "properties": {"a": {"$ref": "https://example.invalid/a.json"}},
+            },
+        )
         finding = exactly_one(report, "ref.unresolved")
         self.assertEqual(finding.severity, "unverified")
         self.assertEqual(finding.path, "/properties/a/$ref")
         self.assertEqual(finding.new_value, "https://example.invalid/a.json")
         self.assertEqual(report.verdict, "unverified")
         self.assertEqual(report.exit_code, 0)
-        self.assertEqual(compare({"type": "object"}, {"$ref": "https://example.invalid/a.json"}, fail_on="breaking+unverified").exit_code, 1)
+        self.assertEqual(
+            compare(
+                {"type": "object"},
+                {"$ref": "https://example.invalid/a.json"},
+                fail_on="breaking+unverified",
+            ).exit_code,
+            1,
+        )
 
     def test_relative_external_ref_is_unverified(self):
         report = compare({"type": "string"}, {"$ref": "other.json#/definitions/A"})
@@ -347,7 +403,10 @@ class TestLocalRefs(unittest.TestCase):
 
     def test_unused_definitions_are_ignored(self):
         old = {"type": "string", "$defs": {"X": {"type": "integer"}}}
-        new = {"type": "string", "$defs": {"X": {"type": "number"}, "Y": {"type": "object"}}}
+        new = {
+            "type": "string",
+            "$defs": {"X": {"type": "number"}, "Y": {"type": "object"}},
+        }
         report = compare(old, new)
         self.assertEqual(report.findings, [])
         self.assertEqual(report.verdict, "identical")
@@ -358,18 +417,24 @@ class TestLocalRefs(unittest.TestCase):
             "$defs": {
                 "Node": {
                     "type": "object",
-                    "properties": {"next": {"$ref": "#/$defs/Node"}, "v": {"type": "integer"}},
+                    "properties": {
+                        "next": {"$ref": "#/$defs/Node"},
+                        "v": {"type": "integer"},
+                    },
                 }
-            }
+            },
         }
         new = {
             "$ref": "#/$defs/Node",
             "$defs": {
                 "Node": {
                     "type": "object",
-                    "properties": {"next": {"$ref": "#/$defs/Node"}, "v": {"type": "string"}},
+                    "properties": {
+                        "next": {"$ref": "#/$defs/Node"},
+                        "v": {"type": "string"},
+                    },
                 }
-            }
+            },
         }
         report = compare(old, new)
         self.assertEqual(rules(report), ["type.narrowed", "type.widened"])
@@ -382,9 +447,12 @@ class TestLocalRefs(unittest.TestCase):
             "$defs": {
                 "Node": {
                     "type": "object",
-                    "properties": {"next": {"$ref": "#/$defs/Node"}, "v": {"type": "integer"}},
+                    "properties": {
+                        "next": {"$ref": "#/$defs/Node"},
+                        "v": {"type": "integer"},
+                    },
                 }
-            }
+            },
         }
         report = compare(schema, schema)
         self.assertEqual(report.findings, [])
@@ -396,8 +464,14 @@ class TestLocalRefs(unittest.TestCase):
         self.assertEqual(finding.severity, "breaking")
 
     def test_ref_changed_from_one_target_to_another(self):
-        old = {"$ref": "#/$defs/A", "$defs": {"A": {"type": "string"}, "B": {"type": "number"}}}
-        new = {"$ref": "#/$defs/B", "$defs": {"A": {"type": "string"}, "B": {"type": "number"}}}
+        old = {
+            "$ref": "#/$defs/A",
+            "$defs": {"A": {"type": "string"}, "B": {"type": "number"}},
+        }
+        new = {
+            "$ref": "#/$defs/B",
+            "$defs": {"A": {"type": "string"}, "B": {"type": "number"}},
+        }
         report = compare(old, new)
         self.assertIn("type.narrowed", rules(report))
         self.assertIn("type.widened", rules(report))
@@ -439,14 +513,23 @@ class TestUnsupportedAndUnknown(unittest.TestCase):
                 report = compare({}, {keyword: sample})
                 self.assertTrue(report.findings, msg=f"no finding for {keyword}")
                 for finding in report.findings:
-                    self.assertEqual(finding.severity, "unverified", msg=f"{keyword}: {finding.rule}")
-                target = [f for f in report.findings if f.rule == f"unsupported.{keyword}"]
+                    self.assertEqual(
+                        finding.severity, "unverified", msg=f"{keyword}: {finding.rule}"
+                    )
+                target = [
+                    f for f in report.findings if f.rule == f"unsupported.{keyword}"
+                ]
                 self.assertEqual(len(target), 1, msg=f"rules={rules(report)}")
                 self.assertEqual(target[0].severity, "unverified")
                 self.assertEqual(report.verdict, "unverified")
                 self.assertIsNone(report.backward_compatible)
                 self.assertEqual(report.exit_code, 0)
-                self.assertEqual(compare({}, {keyword: sample}, fail_on="breaking+unverified").exit_code, 1)
+                self.assertEqual(
+                    compare(
+                        {}, {keyword: sample}, fail_on="breaking+unverified"
+                    ).exit_code,
+                    1,
+                )
 
     def test_modified_unsupported_keyword_is_unverified(self):
         modified_samples = {
@@ -486,13 +569,19 @@ class TestUnsupportedAndUnknown(unittest.TestCase):
 
     def test_identical_unsupported_keyword_cancels_out(self):
         old = {"type": "string", "oneOf": [{"minLength": 1}, {"minLength": 2}]}
-        new = {"type": "string", "oneOf": [{"minLength": 1}, {"minLength": 2}], "minLength": 3}
+        new = {
+            "type": "string",
+            "oneOf": [{"minLength": 1}, {"minLength": 2}],
+            "minLength": 3,
+        }
         report = compare(old, new)
         self.assertEqual(rules(report), ["string.minLength.tightened"])
         self.assertFalse(any(rule.startswith("unsupported.") for rule in rules(report)))
 
     def test_removed_unsupported_keyword_is_unverified(self):
-        report = compare({"type": "string", "oneOf": [{"minLength": 1}]}, {"type": "string"})
+        report = compare(
+            {"type": "string", "oneOf": [{"minLength": 1}]}, {"type": "string"}
+        )
         finding = exactly_one(report, "unsupported.oneOf")
         self.assertEqual(finding.severity, "unverified")
         self.assertIn("移除", finding.reason)
@@ -501,25 +590,36 @@ class TestUnsupportedAndUnknown(unittest.TestCase):
 
     def test_nested_unsupported_keyword_path(self):
         old = {"type": "object", "properties": {"x": {"type": "string"}}}
-        new = {"type": "object", "properties": {"x": {"type": "string", "oneOf": [{"minLength": 1}]}}}
+        new = {
+            "type": "object",
+            "properties": {"x": {"type": "string", "oneOf": [{"minLength": 1}]}},
+        }
         report = compare(old, new)
         finding = exactly_one(report, "unsupported.oneOf")
         self.assertEqual(finding.path, "/properties/x/oneOf")
 
     def test_unknown_keyword_changed_is_unverified(self):
-        report = compare({"type": "string"}, {"type": "string", "x-vendor": {"minLength": 5}})
+        report = compare(
+            {"type": "string"}, {"type": "string", "x-vendor": {"minLength": 5}}
+        )
         finding = exactly_one(report, "unknown.keyword")
         self.assertEqual(finding.severity, "unverified")
         self.assertEqual(finding.path, "/x-vendor")
         self.assertIn("x-vendor", finding.reason)
         self.assertEqual(report.exit_code, 0)
         self.assertEqual(
-            compare({"type": "string"}, {"type": "string", "x-vendor": 1}, fail_on="breaking+unverified").exit_code,
+            compare(
+                {"type": "string"},
+                {"type": "string", "x-vendor": 1},
+                fail_on="breaking+unverified",
+            ).exit_code,
             1,
         )
 
     def test_unknown_keyword_value_change_is_unverified(self):
-        report = compare({"type": "string", "x-flag": 1}, {"type": "string", "x-flag": 2})
+        report = compare(
+            {"type": "string", "x-flag": 1}, {"type": "string", "x-flag": 2}
+        )
         finding = exactly_one(report, "unknown.keyword")
         self.assertEqual(finding.severity, "unverified")
         self.assertEqual(finding.old_value, 1)
@@ -532,23 +632,45 @@ class TestUnsupportedAndUnknown(unittest.TestCase):
         self.assertIn("nullable", finding.reason)
 
     def test_identical_unknown_keyword_is_ignored(self):
-        report = compare({"type": "string", "x-flag": 1}, {"type": "string", "x-flag": 1})
+        report = compare(
+            {"type": "string", "x-flag": 1}, {"type": "string", "x-flag": 1}
+        )
         self.assertEqual(report.findings, [])
         self.assertEqual(report.verdict, "identical")
 
     def test_exit_code_policies_via_library(self):
         breaking = compare({"type": "number"}, {"type": "integer"})
         self.assertEqual(breaking.exit_code, 1)
-        self.assertEqual(compare({"type": "number"}, {"type": "integer"}, fail_on="never").exit_code, 0)
+        self.assertEqual(
+            compare({"type": "number"}, {"type": "integer"}, fail_on="never").exit_code,
+            0,
+        )
         unverified = compare({"type": "string"}, {"type": "string", "pattern": "^x"})
         self.assertEqual(unverified.exit_code, 0)
         self.assertEqual(unverified.fail_on, "breaking")
-        self.assertEqual(compare({"type": "string"}, {"type": "string", "pattern": "^x"}, fail_on="breaking+unverified").exit_code, 1)
-        self.assertEqual(compare({"type": "string"}, {"type": "string", "pattern": "^x"}, fail_on="never").exit_code, 0)
+        self.assertEqual(
+            compare(
+                {"type": "string"},
+                {"type": "string", "pattern": "^x"},
+                fail_on="breaking+unverified",
+            ).exit_code,
+            1,
+        )
+        self.assertEqual(
+            compare(
+                {"type": "string"}, {"type": "string", "pattern": "^x"}, fail_on="never"
+            ).exit_code,
+            0,
+        )
         compatible = compare({"type": "integer"}, {"type": "number"})
         self.assertEqual(compatible.exit_code, 0)
         for policy in ("never",):
-            self.assertEqual(compare({"type": "number"}, {"type": "integer"}, fail_on=policy).exit_code, 0)
+            self.assertEqual(
+                compare(
+                    {"type": "number"}, {"type": "integer"}, fail_on=policy
+                ).exit_code,
+                0,
+            )
 
     def test_invalid_policy_rejected(self):
         with self.assertRaises(ValueError):

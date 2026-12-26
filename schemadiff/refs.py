@@ -10,6 +10,7 @@ Only references inside the same JSON document are resolved:
 Anything else (``http://...``, ``other.json#/...``) is *external*: it is never
 fetched.  The diff engine reports such sites as ``unverified``.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -21,7 +22,9 @@ from .keywords import REF_SIBLING_ALLOWED
 class SchemaError(ValueError):
     """Raised for malformed input schemas or unresolvable local references."""
 
-    def __init__(self, message: str, source: str | None = None, pointer: str | None = None):
+    def __init__(
+        self, message: str, source: str | None = None, pointer: str | None = None
+    ):
         self.source = source
         self.pointer = pointer
         prefix = ""
@@ -77,7 +80,9 @@ def resolve_pointer(root: Any, pointer: str, ref: str = "") -> Any:
             current = current[token]
         elif isinstance(current, list):
             if not token.isdigit() or (len(token) > 1 and token.startswith("0")):
-                raise _pointer_error(ref, f"路径 {pointer!r} 中的数组下标 {token!r} 非法")
+                raise _pointer_error(
+                    ref, f"路径 {pointer!r} 中的数组下标 {token!r} 非法"
+                )
             index = int(token)
             if index >= len(current):
                 raise _pointer_error(ref, f"路径 {pointer!r} 的数组下标 {index} 越界")

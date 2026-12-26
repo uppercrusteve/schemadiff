@@ -1,4 +1,5 @@
 """Loading and structural validation of input schemas."""
+
 from __future__ import annotations
 
 import json
@@ -8,7 +9,12 @@ from typing import Any
 from .keywords import TYPES
 from .refs import SchemaError, escape_pointer
 
-__all__ = ["SchemaError", "load_schema_text", "load_schema_file", "validate_schema_shape"]
+__all__ = [
+    "SchemaError",
+    "load_schema_text",
+    "load_schema_file",
+    "validate_schema_shape",
+]
 
 
 def _bad(source: str, pointer: str, message: str) -> SchemaError:
@@ -31,7 +37,9 @@ def _is_nonneg_int(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
-def _check_schema_list(value: Any, source: str, pointer: str, *, allow_empty: bool) -> None:
+def _check_schema_list(
+    value: Any, source: str, pointer: str, *, allow_empty: bool
+) -> None:
     if not isinstance(value, list):
         raise _bad(source, pointer, "必须是 schema 数组")
     if not value and not allow_empty:
@@ -54,7 +62,9 @@ def _check(node: Any, pointer: str, source: str) -> None:
         raise _bad(source, pointer, "schema 必须是对象或布尔值")
 
     def sub(keyword: str, sub_node: Any, child_pointer: str | None = None) -> None:
-        _check(sub_node, child_pointer or f"{pointer}/{escape_pointer(keyword)}", source)
+        _check(
+            sub_node, child_pointer or f"{pointer}/{escape_pointer(keyword)}", source
+        )
 
     for keyword, value in node.items():
         path = f"{pointer}/{escape_pointer(keyword)}"
@@ -80,7 +90,9 @@ def _check(node: Any, pointer: str, source: str) -> None:
                 raise _bad(source, path, "enum 必须是非空数组")
 
         elif keyword == "required":
-            if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
+            if not isinstance(value, list) or any(
+                not isinstance(item, str) for item in value
+            ):
                 raise _bad(source, path, "required 必须是字符串数组")
 
         elif keyword in ("minimum", "maximum", "minimumCanEqual", "maximumCanEqual"):
@@ -122,7 +134,13 @@ def _check(node: Any, pointer: str, source: str) -> None:
             if not isinstance(value, bool):
                 raise _bad(source, path, "uniqueItems 必须是布尔值")
 
-        elif keyword in ("properties", "patternProperties", "$defs", "definitions", "dependentSchemas"):
+        elif keyword in (
+            "properties",
+            "patternProperties",
+            "$defs",
+            "definitions",
+            "dependentSchemas",
+        ):
             _check_schema_map(value, source, path)
 
         elif keyword in (
@@ -143,7 +161,9 @@ def _check(node: Any, pointer: str, source: str) -> None:
         elif keyword == "items":
             if isinstance(value, list):
                 if "prefixItems" in node:
-                    raise _bad(source, path, "不能同时使用数组形式的 items 与 prefixItems")
+                    raise _bad(
+                        source, path, "不能同时使用数组形式的 items 与 prefixItems"
+                    )
                 for index, item in enumerate(value):
                     _check(item, f"{path}/{index}", source)
             elif _is_schema(value):
@@ -164,18 +184,28 @@ def _check(node: Any, pointer: str, source: str) -> None:
                 dep_path = f"{path}/{escape_pointer(name)}"
                 if isinstance(dep, list):
                     if any(not isinstance(item, str) for item in dep):
-                        raise _bad(source, dep_path, "数组形式的 dependencies 只能包含字符串")
+                        raise _bad(
+                            source, dep_path, "数组形式的 dependencies 只能包含字符串"
+                        )
                 elif _is_schema(dep):
                     _check(dep, dep_path, source)
                 else:
-                    raise _bad(source, dep_path, "dependencies 的值必须是 schema 或字符串数组")
+                    raise _bad(
+                        source, dep_path, "dependencies 的值必须是 schema 或字符串数组"
+                    )
 
         elif keyword == "dependentRequired":
             if not isinstance(value, dict):
                 raise _bad(source, path, "dependentRequired 必须是对象")
             for name, dep in value.items():
-                if not isinstance(dep, list) or any(not isinstance(item, str) for item in dep):
-                    raise _bad(source, f"{path}/{escape_pointer(name)}", "dependentRequired 的值必须是字符串数组")
+                if not isinstance(dep, list) or any(
+                    not isinstance(item, str) for item in dep
+                ):
+                    raise _bad(
+                        source,
+                        f"{path}/{escape_pointer(name)}",
+                        "dependentRequired 的值必须是字符串数组",
+                    )
 
         elif keyword == "$ref":
             if not isinstance(value, str) or value == "":
@@ -231,7 +261,10 @@ def load_schema_text(text: str, source: str = "<input>") -> Any:
     try:
         data = json.loads(text, parse_constant=_reject_constant)
     except json.JSONDecodeError as exc:
-        raise SchemaError(f"不是合法 JSON：第 {exc.lineno} 行第 {exc.colno} 列：{exc.msg}", source=source)
+        raise SchemaError(
+            f"不是合法 JSON：第 {exc.lineno} 行第 {exc.colno} 列：{exc.msg}",
+            source=source,
+        )
     except ValueError as exc:
         raise SchemaError(f"不是合法 JSON：{exc}", source=source)
     return validate_schema_shape(data, source=source)

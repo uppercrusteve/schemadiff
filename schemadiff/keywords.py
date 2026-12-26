@@ -4,6 +4,7 @@ The tool models the common validation vocabulary shared by draft-07 and
 2020-12.  Everything else is either an annotation (reported as ``info`` when it
 changes) or a keyword whose change is reported as ``unverified``.
 """
+
 from __future__ import annotations
 
 TYPES = ("null", "boolean", "object", "array", "number", "integer", "string")
@@ -29,7 +30,9 @@ ANNOTATION_KEYWORDS = (
 
 # Keywords that carry no validation semantics at all (annotations + containers
 # whose contents only matter when reached through $ref).
-PURE_ANNOTATION_KEYS = frozenset(ANNOTATION_KEYWORDS) | frozenset({"$defs", "definitions"})
+PURE_ANNOTATION_KEYS = frozenset(ANNOTATION_KEYWORDS) | frozenset(
+    {"$defs", "definitions"}
+)
 
 # Validation keywords the structural comparator understands.
 HANDLED_VALIDATION_KEYWORDS = frozenset(

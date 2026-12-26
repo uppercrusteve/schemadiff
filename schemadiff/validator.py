@@ -8,6 +8,7 @@ The validator is used for exact results when the OLD schema has a finite value
 domain (``enum`` / ``const`` / null-boolean-only ``type``).  It is exported as
 a convenience but makes no claim of full JSON Schema conformance.
 """
+
 from __future__ import annotations
 
 from fractions import Fraction
@@ -93,7 +94,9 @@ def _validate_dict(schema: dict, instance: Any, root: Any, seen: set) -> bool | 
     # --- generic -----------------------------------------------------------
     if "type" in schema and not _type_matches(schema["type"], instance):
         return False
-    if "enum" in schema and not any(json_equal(instance, item) for item in schema["enum"]):
+    if "enum" in schema and not any(
+        json_equal(instance, item) for item in schema["enum"]
+    ):
         return False
     if "const" in schema and not json_equal(instance, schema["const"]):
         return False
@@ -105,11 +108,19 @@ def _validate_dict(schema: dict, instance: Any, root: Any, seen: set) -> bool | 
                 return False
             if "maximum" in schema and instance > schema["maximum"]:
                 return False
-            if "exclusiveMinimum" in schema and not instance > schema["exclusiveMinimum"]:
+            if (
+                "exclusiveMinimum" in schema
+                and not instance > schema["exclusiveMinimum"]
+            ):
                 return False
-            if "exclusiveMaximum" in schema and not instance < schema["exclusiveMaximum"]:
+            if (
+                "exclusiveMaximum" in schema
+                and not instance < schema["exclusiveMaximum"]
+            ):
                 return False
-            if "multipleOf" in schema and not _is_multiple(instance, schema["multipleOf"]):
+            if "multipleOf" in schema and not _is_multiple(
+                instance, schema["multipleOf"]
+            ):
                 return False
         except TypeError:
             unknown = True
@@ -233,7 +244,9 @@ def _validate_dict(schema: dict, instance: Any, root: Any, seen: set) -> bool | 
                         unknown = True
             if key not in properties and key not in matched_by_pattern:
                 if "additionalProperties" in schema:
-                    result = _validate(schema["additionalProperties"], value, root, seen)
+                    result = _validate(
+                        schema["additionalProperties"], value, root, seen
+                    )
                     if result is False:
                         return False
                     if result is None:

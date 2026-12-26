@@ -12,6 +12,7 @@ Public API::
 Backward compatibility means: every instance valid under the OLD schema must
 also be valid under the NEW schema (OLD accepted set ⊆ NEW accepted set).
 """
+
 from __future__ import annotations
 
 from .diff import compare
